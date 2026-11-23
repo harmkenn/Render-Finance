@@ -79,9 +79,9 @@ def scrape_stock_top10(url: str) -> tuple[pd.DataFrame | None, str | None]:
             (column for column in frame.columns if "vol" in str(column).lower()), None
         )
 
-        # Filter by minimum price ($0.80) and minimum volume (1,000)
+        # Filter by minimum price ($0.60) and minimum volume (1,000)
         if price_column:
-            frame = frame[frame[price_column].map(parse_price) >= 0.80]
+            frame = frame[frame[price_column].map(parse_price) >= 0.60]
         if volume_column:
             frame = frame[frame[volume_column].map(parse_volume) >= 1_000]
 
