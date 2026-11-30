@@ -44,13 +44,7 @@ export function App() {
   }, [tickersKey, ticker]);
 
   const isMarketView = appName === 'premarket' || appName === 'open-market';
-
-  useEffect(() => {
-    if (!isMarketView) return;
-    const safeSeconds = Math.max(5, Number(intervalSeconds) || 10);
-    const timer = setInterval(triggerRefresh, safeSeconds * 1000);
-    return () => clearInterval(timer);
-  }, [isMarketView, intervalSeconds, triggerRefresh]);
+  const safeIntervalSeconds = Math.max(5, Number(intervalSeconds) || 10);
 
   const updateThreshold = (index, value) => {
     const numeric = Number(value);
@@ -196,7 +190,12 @@ export function App() {
         </header>
 
         {isMarketView && (
-          <MarketView page={appName} refresh={refresh} thresholds={thresholds} />
+          <MarketView
+            page={appName}
+            refresh={refresh}
+            intervalSeconds={safeIntervalSeconds}
+            thresholds={thresholds}
+          />
         )}
 
         {appName === 'inspector' && (

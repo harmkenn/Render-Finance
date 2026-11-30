@@ -180,13 +180,16 @@ async function fetchYahooAuthedJson(buildUrl) {
   return response.json();
 }
 
+const inFlightMarkets = new Map();
+
 async function scrapeMarketMovers(url) {
   const sourceUrl = new URL(url);
   sourceUrl.searchParams.set('_nocache', String(Date.now()));
 
   const response = await fetch(sourceUrl, {
+    signal: AbortSignal.timeout(8_000),
     headers: {
-      'user-agent': 'Mozilla/5.0 (compatible; MarketIntelligence/1.0)',
+      'user-agent': YAHOO_USER_AGENT,
       'cache-control': 'no-cache, no-store, must-revalidate',
       pragma: 'no-cache',
       expires: '0',
@@ -731,12 +734,18 @@ app.get('/api/markets/:kind', async (req, res) => {
     return res.status(404).json({ error: 'Unknown market list.' });
   }
 
+  res.set('Cache-Control', 'no-store');
+
   try {
-    const stocks = await cached(
-      `market:${req.params.kind}`,
-      () => scrapeMarketMovers(entry.url),
-      5_000,
-    );
+    let pending = inFlightMarkets.get(req.params.kind);
+    if (!pending) {
+      pending = scrapeMarketMovers(entry.url).finally(() => {
+        inFlightMarkets.delete(req.params.kind);
+      });
+      inFlightMarkets.set(req.params.kind, pending);
+    }
+
+    const stocks = await pending;
     res.json({
       name: entry.name,
       stocks,
