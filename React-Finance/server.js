@@ -22,7 +22,14 @@ app.get('/api/markets/:kind', async (req, res) => {
   if (!entry) return res.status(404).json({ error: 'Unknown market list.' });
   try {
     const stocks = await cached(`market:${req.params.kind}`, async () => {
-      const response = await fetch(entry[1], { headers: { 'user-agent': 'Mozilla/5.0 (compatible; MarketIntelligence/1.0)' } });
+      const sourceUrl = new URL(entry[1]);
+      sourceUrl.searchParams.set('_nocache', String(Date.now()));
+      const response = await fetch(sourceUrl, { headers: {
+        'user-agent': 'Mozilla/5.0 (compatible; MarketIntelligence/1.0)',
+        'cache-control': 'no-cache, no-store, must-revalidate',
+        pragma: 'no-cache',
+        expires: '0',
+      } });
       if (!response.ok) throw new Error(`StockAnalysis returned ${response.status}`);
       const $ = cheerio.load(await response.text());
       const table = $('table').first();
@@ -31,7 +38,11 @@ app.get('/api/markets/:kind', async (req, res) => {
       const rows = [];
       table.find('tbody tr').each((_, tr) => {
         const cells = $(tr).find('td');
-        const row = Object.fromEntries(cells.map((i, cell) => [headings[i] || `Column ${i + 1}`, $(cell).text().trim()]).get());
+        const row = {};
+        cells.each((i, cell) => {
+          const heading = headings[i] || `Column ${i + 1}`;
+          row[heading] = $(cell).text().trim();
+        });
         if (Object.keys(row).length) rows.push(row);
       });
       return rows.filter(row => {
@@ -41,7 +52,7 @@ app.get('/api/markets/:kind', async (req, res) => {
         const volume = Number(volumeRaw.replace(/[$,]/g, '').replace(/[KMB]$/i, '')) * (/B$/i.test(volumeRaw) ? 1e9 : /M$/i.test(volumeRaw) ? 1e6 : /K$/i.test(volumeRaw) ? 1e3 : 1);
         return (!price || price >= 0.6) && (!volume || volume >= 1000);
       }).slice(0, 10);
-    });
+    }, 5_000);
     res.json({ name: entry[0], stocks, updatedAt: new Date().toISOString() });
   } catch (error) { res.status(502).json({ error: `Could not load market data: ${error.message}` }); }
 });
