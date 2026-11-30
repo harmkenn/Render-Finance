@@ -199,6 +199,7 @@ export function App() {
             tickers={tickers}
             onTickerChange={setTicker}
             refresh={refresh}
+            onRefresh={triggerRefresh}
           />
         )}
 

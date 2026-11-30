@@ -86,6 +86,8 @@ export function Chart({
   series = null,
   legend = [],
   shadeExtendedHours = false,
+  referenceLines = [],
+  lineColor = null,
   formatY = value => money(value, 0),
 }) {
   const width = 900;
@@ -98,15 +100,18 @@ export function Chart({
       ? allSeries.map(set => set.slice(-Math.min(set.length, MAX_CANDLES)))
       : allSeries;
 
-  const allValues = displayedSeries
-    .flatMap(set =>
+  const validRefLines = referenceLines.filter(ref => Number.isFinite(ref?.value));
+
+  const allValues = [
+    ...displayedSeries.flatMap(set =>
       set.flatMap(row =>
         mode === 'candle'
           ? [row.low, row.high, row.open, row.close]
           : [row.close],
       ),
-    )
-    .filter(Number.isFinite);
+    ),
+    ...validRefLines.map(ref => ref.value),
+  ].filter(Number.isFinite);
 
   if (!allValues.length) {
     return (
@@ -186,6 +191,15 @@ export function Chart({
             {item}
           </span>
         ))}
+        {validRefLines.map(ref => (
+          <span key={ref.label}>
+            <i
+              className={`legend-line ${ref.dash === 'dot' ? 'dotted' : 'dashed'}`}
+              style={{ borderColor: ref.color || '#91a39a' }}
+            />
+            {ref.label}
+          </span>
+        ))}
       </div>
 
       <svg
@@ -222,6 +236,32 @@ export function Chart({
           );
         })}
 
+        {validRefLines.map(ref => {
+          const y = yFor(ref.value);
+          return (
+            <g key={ref.label}>
+              <line
+                x1={pad.x}
+                x2={width - pad.x}
+                y1={y}
+                y2={y}
+                stroke={ref.color || '#91a39a'}
+                strokeWidth="1.4"
+                strokeDasharray={ref.dash === 'dot' ? '2 4' : '6 4'}
+              />
+              <text
+                x={width - pad.x - 4}
+                y={Math.max(pad.y + 10, y - 4)}
+                textAnchor="end"
+                className="ref-label"
+                fill={ref.color || '#91a39a'}
+              >
+                {ref.label}
+              </text>
+            </g>
+          );
+        })}
+
         {mode === 'candle'
           ? primaryRows.map((row, index) => {
               const x = xFor(index, primaryRows.length);
@@ -242,12 +282,16 @@ export function Chart({
           : displayedSeries.map((set, seriesIndex) => {
               const values = set.map(row => row.close).filter(Number.isFinite);
               if (!values.length) return null;
+              const stroke =
+                seriesIndex === 0 && lineColor
+                  ? lineColor
+                  : CHART_COLORS[seriesIndex % CHART_COLORS.length];
               return (
                 <polyline
                   key={seriesIndex}
                   points={pointsFor(values)}
                   className="chart-line"
-                  style={{ stroke: CHART_COLORS[seriesIndex % CHART_COLORS.length] }}
+                  style={{ stroke }}
                 />
               );
             })}
