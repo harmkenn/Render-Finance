@@ -3,12 +3,89 @@ import { money } from '../utils/format';
 
 const MAX_CANDLES = 150;
 
+const EASTERN_TIME_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/New_York',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+const EASTERN_TICK_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/New_York',
+  month: 'short',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+const EASTERN_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/New_York',
+  month: 'short',
+  day: 'numeric',
+});
+
+const SESSION_FILLS = {
+  premarket: 'rgba(255, 165, 0, 0.18)',
+  afterhours: 'rgba(155, 89, 182, 0.22)',
+};
+
+function getMarketSession(isoDate) {
+  if (!isoDate) return 'regular';
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return 'regular';
+
+  const parts = EASTERN_TIME_FORMATTER.formatToParts(date);
+  const hour = Number(parts.find(part => part.type === 'hour')?.value || 0);
+  const minute = Number(parts.find(part => part.type === 'minute')?.value || 0);
+  const minutes = (hour % 24) * 60 + minute;
+
+  if (minutes >= 240 && minutes < 570) return 'premarket';
+  if (minutes >= 960 && minutes <= 1200) return 'afterhours';
+  return 'regular';
+}
+
+function buildSessionBands(rows) {
+  const bands = [];
+  let current = null;
+
+  rows.forEach((row, index) => {
+    const session = getMarketSession(row.date);
+    if (session === 'regular') {
+      if (current) {
+        bands.push(current);
+        current = null;
+      }
+      return;
+    }
+
+    if (current && current.session === session) {
+      current.end = index;
+    } else {
+      if (current) bands.push(current);
+      current = { session, start: index, end: index };
+    }
+  });
+
+  if (current) bands.push(current);
+  return bands;
+}
+
+function formatAxisDate(isoDate, includeTime) {
+  if (!isoDate) return '';
+  if (!includeTime) return isoDate.slice(0, 10);
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return isoDate.slice(0, 10);
+  return EASTERN_TICK_FORMATTER.format(date);
+}
+
 export function Chart({
   rows = [],
   title,
   mode = 'line',
   series = null,
   legend = [],
+  shadeExtendedHours = false,
   formatY = value => money(value, 0),
 }) {
   const width = 900;
@@ -39,31 +116,67 @@ export function Chart({
     );
   }
 
-  const min = Math.min(...allValues);
-  const max = Math.max(...allValues);
+  let min = Infinity;
+  let max = -Infinity;
+  for (const value of allValues) {
+    if (value < min) min = value;
+    if (value > max) max = value;
+  }
   const span = max - min || 1;
   const plotWidth = width - pad.x * 2;
   const plotHeight = height - pad.y * 2;
 
   const yFor = value => height - pad.y - ((value - min) / span) * plotHeight;
+  const xFor = (index, total) => pad.x + (index / Math.max(total - 1, 1)) * plotWidth;
 
   const pointsFor = values =>
-    values
-      .map((value, index) => {
-        const x = pad.x + (index / Math.max(values.length - 1, 1)) * plotWidth;
-        return `${x},${yFor(value)}`;
-      })
-      .join(' ');
+    values.map((value, index) => `${xFor(index, values.length)},${yFor(value)}`).join(' ');
 
   const primaryRows = displayedSeries[0] || [];
   const dateSource = primaryRows.length
     ? primaryRows
     : displayedSeries.find(set => set.length) || [];
 
+  const sessionBands = shadeExtendedHours ? buildSessionBands(primaryRows) : [];
+  const barStep = primaryRows.length > 1 ? plotWidth / (primaryRows.length - 1) : plotWidth;
+
+  const spansSingleDay =
+    dateSource.length > 1 &&
+    dateSource[0]?.date?.slice(0, 10) === dateSource.at(-1)?.date?.slice(0, 10);
+
+  const dateLabels = (() => {
+    if (!dateSource.length) return [];
+    if (!shadeExtendedHours) {
+      return [dateSource[0]?.date?.slice(0, 10), dateSource.at(-1)?.date?.slice(0, 10)];
+    }
+
+    const tickCount = Math.min(5, dateSource.length);
+    return Array.from({ length: tickCount }, (_, step) => {
+      const idx = Math.round((step * (dateSource.length - 1)) / Math.max(tickCount - 1, 1));
+      const iso = dateSource[idx]?.date;
+      if (!iso) return '';
+      if (spansSingleDay) return formatAxisDate(iso, true);
+      const parsed = new Date(iso);
+      return Number.isNaN(parsed.getTime()) ? iso.slice(0, 10) : EASTERN_DATE_FORMATTER.format(parsed);
+    });
+  })();
+
   return (
     <div className="chart-shell">
       <div className="chart-legend">
         <strong>{title}</strong>
+        {shadeExtendedHours && (
+          <>
+            <span>
+              <i className="legend-swatch premarket" />
+              Premarket (4:00–9:30 ET)
+            </span>
+            <span>
+              <i className="legend-swatch afterhours" />
+              After-hours (16:00–20:00 ET)
+            </span>
+          </>
+        )}
         {legend.map((item, index) => (
           <span key={item}>
             <i
@@ -82,6 +195,21 @@ export function Chart({
         aria-label={`${title} price chart`}
         preserveAspectRatio="none"
       >
+        {sessionBands.map((band, index) => {
+          const x0 = Math.max(pad.x, xFor(band.start, primaryRows.length) - barStep / 2);
+          const x1 = Math.min(width - pad.x, xFor(band.end, primaryRows.length) + barStep / 2);
+          return (
+            <rect
+              key={`${band.session}-${index}`}
+              x={x0}
+              y={pad.y}
+              width={Math.max(1.5, x1 - x0)}
+              height={plotHeight}
+              fill={SESSION_FILLS[band.session]}
+            />
+          );
+        })}
+
         {[0, 1, 2, 3].map(step => {
           const y = pad.y + (step * plotHeight) / 3;
           return (
@@ -96,8 +224,7 @@ export function Chart({
 
         {mode === 'candle'
           ? primaryRows.map((row, index) => {
-              const x =
-                pad.x + (index / Math.max(primaryRows.length - 1, 1)) * plotWidth;
+              const x = xFor(index, primaryRows.length);
               const open = Number.isFinite(row.open) ? row.open : row.close;
               const high = Number.isFinite(row.high) ? row.high : Math.max(open, row.close);
               const low = Number.isFinite(row.low) ? row.low : Math.min(open, row.close);
@@ -127,8 +254,9 @@ export function Chart({
       </svg>
 
       <div className="chart-dates">
-        <span>{dateSource[0]?.date?.slice(0, 10)}</span>
-        <span>{dateSource.at(-1)?.date?.slice(0, 10)}</span>
+        {dateLabels.map((label, index) => (
+          <span key={`${label}-${index}`}>{label}</span>
+        ))}
       </div>
     </div>
   );

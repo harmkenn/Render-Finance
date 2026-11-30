@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { SidebarRangePanel } from './components/SidebarRangePanel';
 import {
   APPS,
   APP_DESCRIPTIONS,
@@ -155,6 +156,15 @@ export function App() {
                 </label>
               ))}
             </div>
+          )}
+
+          {(appName === 'intraday' || appName === 'intraday-stock-analyzer') && (
+            <SidebarRangePanel
+              tickers={tickers}
+              activeTicker={ticker}
+              onSelectTicker={setTicker}
+              refresh={refresh}
+            />
           )}
         </div>
 

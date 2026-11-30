@@ -1,4 +1,4 @@
-export function DataTable({ rows, columns, empty = 'No data available.' }) {
+export function DataTable({ rows, columns, empty = 'No data available.', getRowClassName }) {
   if (!rows?.length) {
     return <div className="empty-state">{empty}</div>;
   }
@@ -9,15 +9,17 @@ export function DataTable({ rows, columns, empty = 'No data available.' }) {
         <thead>
           <tr>
             {columns.map(col => (
-              <th key={col.key}>{col.name}</th>
+              <th key={col.key} className={col.align === 'right' ? 'align-right' : undefined}>
+                {col.name}
+              </th>
             ))}
           </tr>
         </thead>
         <tbody>
           {rows.map((row, index) => (
-            <tr key={row.date || index}>
+            <tr key={row.date || row.metric || index} className={getRowClassName?.(row) || undefined}>
               {columns.map(col => (
-                <td key={col.key}>
+                <td key={col.key} className={col.align === 'right' ? 'align-right' : undefined}>
                   {col.render ? col.render(row[col.key], row) : row[col.key] ?? '—'}
                 </td>
               ))}

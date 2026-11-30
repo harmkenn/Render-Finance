@@ -8,11 +8,11 @@ import { computeMovingAverage, money, number, pct, validRows } from '../utils/fo
 
 const HISTORY_COLUMNS = [
   { key: 'date', name: 'Date', render: value => value?.slice(0, 10) },
-  { key: 'open', name: 'Open', render: money },
-  { key: 'high', name: 'High', render: money },
-  { key: 'low', name: 'Low', render: money },
-  { key: 'close', name: 'Close', render: money },
-  { key: 'volume', name: 'Volume', render: number },
+  { key: 'open', name: 'Open', render: value => money(value) },
+  { key: 'high', name: 'High', render: value => money(value) },
+  { key: 'low', name: 'Low', render: value => money(value) },
+  { key: 'close', name: 'Close', render: value => money(value) },
+  { key: 'volume', name: 'Volume', render: value => number(value) },
 ];
 
 export function AnalyzerView({ ticker, tickers, onTickerChange, refresh, onRefresh }) {

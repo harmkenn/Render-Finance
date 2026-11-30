@@ -1,9 +1,13 @@
 export function money(value, digits = 2) {
   const num = Number(value);
   if (!Number.isFinite(num)) return '—';
+  const fractionDigits =
+    typeof digits === 'number' && Number.isInteger(digits) && digits >= 0 && digits <= 20
+      ? digits
+      : 2;
   return `$${num.toLocaleString(undefined, {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
   })}`;
 }
 
