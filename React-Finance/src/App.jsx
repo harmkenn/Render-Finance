@@ -123,21 +123,27 @@ export function App() {
           />
           <span className="setting-suffix">comma separated</span>
 
-          <label className="setting-label" htmlFor="application">
+          <span className="setting-label" id="application-label">
             APPLICATION
-          </label>
-          <select
-            id="application"
-            className="sidebar-app-select"
-            value={appName}
-            onChange={event => setAppName(event.target.value)}
-          >
+          </span>
+          <div className="sidebar-radio" role="radiogroup" aria-labelledby="application-label">
             {APPS.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
+              <label
+                key={value}
+                className={`sidebar-radio-label ${appName === value ? 'active' : ''}`.trim()}
+              >
+                <input
+                  type="radio"
+                  name="application"
+                  value={value}
+                  checked={appName === value}
+                  onChange={() => setAppName(value)}
+                  className="sidebar-radio-input"
+                />
+                <span>{label}</span>
+              </label>
             ))}
-          </select>
+          </div>
 
           {isMarketView && (
             <div className="market-settings">

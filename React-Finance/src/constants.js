@@ -37,10 +37,10 @@ export function getDefaultAppForSession(date = new Date()) {
     timeZone: 'America/New_York',
     hour: '2-digit',
     minute: '2-digit',
-    hour12: false,
+    hourCycle: 'h23',
   }).formatToParts(date);
 
-  const hour = Number(parts.find(part => part.type === 'hour')?.value || 0);
+  const hour = Number(parts.find(part => part.type === 'hour')?.value || 0) % 24;
   const minute = Number(parts.find(part => part.type === 'minute')?.value || 0);
   const minutes = hour * 60 + minute;
 
