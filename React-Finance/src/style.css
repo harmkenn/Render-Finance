@@ -601,6 +601,145 @@ body {
   width: 100%;
   height: 300px;
   overflow: visible;
+  display: block;
+  user-select: none;
+  touch-action: none;
+}
+
+.price-chart.cursor-zoom {
+  cursor: crosshair;
+}
+
+.price-chart.cursor-grab {
+  cursor: grab;
+}
+
+.price-chart.cursor-grab:active {
+  cursor: grabbing;
+}
+
+.chart-plot-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.chart-toolbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.chart-tool-btn {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface-soft);
+  color: var(--ink);
+  font: 600 11px 'DM Sans', sans-serif;
+  padding: 3px 8px;
+  min-width: 24px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.chart-tool-btn:hover:not(:disabled) {
+  background: #24382f;
+  border-color: #47735f;
+}
+
+.chart-tool-btn.active {
+  background: var(--mint);
+  border-color: var(--mint);
+  color: #102219;
+}
+
+.chart-tool-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.crosshair-line {
+  stroke: rgba(232, 241, 235, 0.35);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  pointer-events: none;
+}
+
+.zoom-selection {
+  fill: rgba(156, 221, 190, 0.16);
+  stroke: rgba(156, 221, 190, 0.7);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.chart-hover-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 2px solid #101714;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.chart-tooltip {
+  position: absolute;
+  top: 8px;
+  transform: translateX(10px);
+  background: rgba(16, 23, 20, 0.94);
+  border: 1px solid #3d5c4d;
+  border-radius: 6px;
+  padding: 6px 9px;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 2;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.chart-tooltip.align-left {
+  transform: translateX(calc(-100% - 10px));
+}
+
+.chart-tooltip-date {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.chart-tooltip-value {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
+.chart-tooltip-badge {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+.chart-tooltip-badge.premarket {
+  background: rgba(255, 165, 0, 0.25);
+  color: #ffd080;
+}
+
+.chart-tooltip-badge.afterhours {
+  background: rgba(155, 89, 182, 0.3);
+  color: #dfc2f0;
+}
+
+.chart-hint {
+  margin-top: 6px;
+  padding-left: 48px;
+  color: var(--muted);
+  font-size: 10px;
+  opacity: 0.8;
 }
 
 .grid-line {
